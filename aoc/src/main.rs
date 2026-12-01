@@ -1,0 +1,31 @@
+use std::str::FromStr;
+
+mod macros;
+
+fn main() {
+    println!("Advent of Code 2025 solutions");
+    let inputs = time!("Get inputs", { get_inputs!() });
+    println!("----");
+
+    time!("All", {
+        day!(1, day1, inputs);
+    })
+}
+
+fn day1(input: &str) {
+    let inventory = time!("day1#parse", {
+        day1::InventoryList::from_str(input).unwrap()
+    });
+
+    let solution;
+    time!("day1#1", {
+        solution = inventory.multiply_most_common();
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day1#2", {
+        solution = inventory.multiply_least_common();
+    });
+    println!("Solution 2: {solution}");
+}
