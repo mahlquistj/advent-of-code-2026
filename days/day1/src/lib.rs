@@ -24,14 +24,16 @@ impl FromStr for InventoryList {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let ids = s
-            .split_ascii_whitespace()
-            .map(Id::from_str)
-            .collect::<Result<Vec<Id>, Error>>()?;
+        let ids = s.split_ascii_whitespace().map(Id::from_str);
 
-        let mut map = HashMap::new();
+        // Make a map for temporary counting
+        //
+        // We give it a good amount of capacity as it takes up virtually no space, and it
+        // is temporary
+        let mut map = HashMap::with_capacity(1000);
 
-        for id in ids {
+        for result in ids {
+            let id = result?;
             map.entry(id).and_modify(|count| *count += 1).or_insert(1);
         }
 
