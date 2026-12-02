@@ -9,6 +9,7 @@ fn main() {
 
     time!("All", {
         day!(1, day1, inputs);
+        day!(2, day2, inputs);
     })
 }
 
@@ -26,6 +27,22 @@ fn day1(input: &str) {
     let solution;
     time!("day1#2", {
         solution = inventory.multiply_least_common();
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day2(input: &str) {
+    let program = time!("day2#parse", { day2::Program::from_str(input).unwrap() });
+
+    let solution;
+    time!("day2#1", {
+        solution = program.find_distance_travelled();
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day2#2", {
+        solution = program.find_max_distance_possible();
     });
     println!("Solution 2: {solution}");
 }
