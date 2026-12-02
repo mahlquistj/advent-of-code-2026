@@ -3,7 +3,7 @@ use std::str::FromStr;
 mod macros;
 
 fn main() {
-    println!("Advent of Code 2025 solutions");
+    println!("Advent of Code 2026 solutions");
     let inputs = time!("Get inputs", { get_inputs!() });
     println!("----");
 
