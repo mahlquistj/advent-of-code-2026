@@ -17,9 +17,11 @@ macro_rules! day {
     ($day:tt, $fn:ident, $inputs:ident) => {{
         println!("# Day {}", $day);
         time!(format!("Day {}", $day), {
-            $fn(&$inputs
-                .get($day - 1)
-                .expect(&format!("Failed to get input for day {}", $day)));
+            let Some(__file) = $inputs.get($day - 1) else {
+                println!("[ERROR] Failed to get input for day {}", $day);
+                return;
+            };
+            $fn(&__file);
         });
         println!("-----");
     }};
