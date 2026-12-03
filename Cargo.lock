@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "day1",
  "day2",
+ "day3",
 ]
 
 [[package]]
@@ -28,6 +29,13 @@ dependencies = [
 
 [[package]]
 name = "day2"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+]
+
+[[package]]
+name = "day3"
 version = "0.1.0"
 dependencies = [
  "derive_more",
