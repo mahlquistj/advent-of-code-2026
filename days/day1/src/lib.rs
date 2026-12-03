@@ -85,11 +85,6 @@ mod tests {
 76"#;
 
     #[test]
-    fn parse() {
-        InventoryList::from_str(INPUT1).unwrap();
-    }
-
-    #[test]
     fn solution1() {
         let list = InventoryList::from_str(INPUT1).unwrap();
         assert!(list.multiply_most_common() == 186276)
