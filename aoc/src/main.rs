@@ -49,17 +49,17 @@ fn day2(input: &str) {
 }
 
 fn day3(input: &str) {
-    let program = time!("day3#parse", { day3::Forest::from_str(input).unwrap() });
+    let forest = time!("day3#parse", { day3::Forest::from_str(input).unwrap() });
 
     let solution;
     time!("day3#1", {
-        solution = program.find_squares();
+        solution = forest.find_squares();
     });
     println!("Solution 1: {solution}");
 
-    // let solution;
-    // time!("day2#2", {
-    //     solution = program.find_max_distance_possible();
-    // });
-    // println!("Solution 2: {solution}");
+    let solution;
+    time!("day2#2", {
+        solution = forest.find_rotated_squares();
+    });
+    println!("Solution 2: {solution}");
 }

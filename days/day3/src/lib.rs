@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{collections::HashSet, str::FromStr};
 
 use derive_more::{Display, Error};
 
@@ -30,6 +30,7 @@ impl TryFrom<char> for Tile {
 
 pub struct Forest {
     tiles: Vec<Vec<Tile>>,
+    trees: Vec<[usize; 2]>,
     height: usize,
     width: usize,
 }
@@ -47,11 +48,23 @@ impl FromStr for Forest {
             })
             .collect::<Result<Vec<Vec<Tile>>, Error>>()?;
 
+        let trees = tiles
+            .iter()
+            .enumerate()
+            .flat_map(|(row, tiles)| {
+                tiles
+                    .iter()
+                    .enumerate()
+                    .filter_map(move |(column, tile)| tile.eq(&Tile::Tree).then(|| [row, column]))
+            })
+            .collect();
+
         let height = tiles.len();
         let width = tiles.first().unwrap().len();
 
         Ok(Self {
             tiles,
+            trees,
             height,
             width,
         })
@@ -107,6 +120,64 @@ impl Forest {
 
         count
     }
+
+    pub fn find_rotated_squares(&self) -> usize {
+        let mut found = HashSet::new();
+
+        for (idx, &[y1, x1]) in self.trees.iter().enumerate() {
+            for &[y2, x2] in &self.trees[(idx + 1)..] {
+                let Some(dx) = x2.checked_sub(x1) else {
+                    continue;
+                };
+
+                let Some(dy) = y2.checked_sub(y1) else {
+                    continue;
+                };
+
+                // Check counter-clockwise
+
+                // Calculate next corner
+                'counter: {
+                    let Some(c_column) = x2.checked_sub(dy) else {
+                        break 'counter;
+                    };
+                    let c_row = y2 + dx;
+
+                    // Calculate last corner
+                    let Some(d_column) = x1.checked_sub(dy) else {
+                        break 'counter;
+                    };
+                    let d_row = y1 + dx;
+
+                    if self.get_tree(c_row, c_column) && self.get_tree(d_row, d_column) {
+                        let mut square = [(x1, y1), (x2, y2), (c_column, c_row), (d_column, d_row)];
+                        square.sort();
+                        found.insert(square);
+                    }
+                }
+
+                // Check clockwise
+
+                let c_column = x2 + dy;
+                let Some(c_row) = y2.checked_sub(dx) else {
+                    continue;
+                };
+
+                let d_column = x1 + dy;
+                let Some(d_row) = y1.checked_sub(dx) else {
+                    continue;
+                };
+
+                if self.get_tree(c_row, c_column) && self.get_tree(d_row, d_column) {
+                    let mut square = [(x1, y1), (x2, y2), (c_column, c_row), (d_column, d_row)];
+                    square.sort();
+                    found.insert(square);
+                }
+            }
+        }
+
+        found.len()
+    }
 }
 
 #[cfg(test)]
@@ -131,6 +202,38 @@ mod tests {
 .#.#.
 .##.#"#;
 
+    const ROTATED_FULL: &str = r#"#######
+#######
+#######
+#######
+#######
+#######
+#######"#;
+
+    const SPARSE: &str = r#"#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#"#;
+
+    const SPARSE_ROTATED: &str = r#"..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#.."#;
+
+    const ROTATED: &str = r#"....#..
+.......
+#......
+.......
+......#
+.......
+..#...."#;
+
     #[test]
     fn solution1() {
         assert_eq!(Forest::from_str(FULL_GRID).unwrap().find_squares(), 30);
@@ -139,5 +242,21 @@ mod tests {
     }
 
     #[test]
-    fn solution2() {}
+    fn solution2() {
+        let forest = Forest::from_str(ROTATED_FULL).unwrap();
+        let rotated = forest.find_rotated_squares();
+        assert_eq!(rotated, 196);
+
+        let forest = Forest::from_str(SPARSE).unwrap();
+        let rotated = forest.find_rotated_squares();
+        assert_eq!(rotated, 6);
+
+        let forest = Forest::from_str(SPARSE_ROTATED).unwrap();
+        let rotated = forest.find_rotated_squares();
+        assert_eq!(rotated, 6);
+
+        let forest = Forest::from_str(ROTATED).unwrap();
+        let rotated = forest.find_rotated_squares();
+        assert_eq!(rotated, 1);
+    }
 }
