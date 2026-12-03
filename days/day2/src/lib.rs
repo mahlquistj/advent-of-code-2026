@@ -40,13 +40,11 @@ impl Instruction {
         let last_pos = *self as i32;
         let next_pos = *rhs as i32;
 
-        if last_pos > next_pos {
-            let diff = last_pos.abs_diff(next_pos) as usize;
-            6 - diff
-        } else if last_pos < next_pos {
+        if last_pos < next_pos {
             last_pos.abs_diff(next_pos) as usize
         } else {
-            6
+            let diff = last_pos.abs_diff(next_pos) as usize;
+            6 - diff
         }
     }
 }
