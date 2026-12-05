@@ -11,6 +11,7 @@ fn main() {
         day!(1, day1, inputs);
         day!(2, day2, inputs);
         day!(3, day3, inputs);
+        day!(4, day4, inputs);
     })
 }
 
@@ -60,6 +61,22 @@ fn day3(input: &str) {
     let solution;
     time!("day2#2", {
         solution = forest.find_rotated_squares();
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day4(input: &str) {
+    let containers = time!("day4#parse", { day4::Containers::from_str(input).unwrap() });
+
+    let solution;
+    time!("day3#1", {
+        solution = containers.find_required_instructions_to_repair();
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day2#2", {
+        solution = containers.find_required_instructions_to_repair_merged_barcode();
     });
     println!("Solution 2: {solution}");
 }
