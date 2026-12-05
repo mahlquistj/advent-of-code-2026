@@ -12,6 +12,7 @@ fn main() {
         day!(2, day2, inputs);
         day!(3, day3, inputs);
         day!(4, day4, inputs);
+        day!(5, day5, inputs);
     })
 }
 
@@ -77,6 +78,28 @@ fn day4(input: &str) {
     let solution;
     time!("day2#2", {
         solution = containers.find_required_instructions_to_repair_merged_barcode();
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day5(input: &str) {
+    let containers = time!("day5#parse", { day5::Microwave::from_str(input).unwrap() });
+
+    let solution;
+    time!("day3#1", {
+        solution = containers.find_all_possible_numbers_recursively_summed(None, Some(3));
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day2#2", {
+        solution = containers.find_all_possible_numbers_recursively_summed(Some(4), None);
+    });
+    println!("Solution 2: {solution}");
+
+    let solution;
+    time!("day2#2 optimized", {
+        solution = containers.find_numbers_summed();
     });
     println!("Solution 2: {solution}");
 }
