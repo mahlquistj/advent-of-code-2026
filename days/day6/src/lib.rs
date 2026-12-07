@@ -63,14 +63,12 @@ impl Coordinate {
 
 #[derive(Debug)]
 pub struct LookupGrid {
-    coord_to_id: BTreeMap<Coordinate, usize>,
     id_to_coord: BTreeMap<usize, Coordinate>,
 }
 
 impl LookupGrid {
     pub fn new(nodes: &HashMap<usize, [Option<usize>; 4]>) -> Self {
         let mut grid = Self {
-            coord_to_id: BTreeMap::new(),
             id_to_coord: BTreeMap::new(),
         };
 
@@ -162,7 +160,6 @@ impl LookupGrid {
     }
 
     pub fn insert(&mut self, id: usize, coord: Coordinate) {
-        self.coord_to_id.insert(coord, id);
         self.id_to_coord.insert(id, coord);
     }
 
