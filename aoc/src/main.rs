@@ -13,6 +13,7 @@ fn main() {
         day!(3, day3, inputs);
         day!(4, day4, inputs);
         day!(5, day5, inputs);
+        day!(6, day6, inputs);
     })
 }
 
@@ -60,7 +61,7 @@ fn day3(input: &str) {
     println!("Solution 1: {solution}");
 
     let solution;
-    time!("day2#2", {
+    time!("day3#2", {
         solution = forest.find_rotated_squares();
     });
     println!("Solution 2: {solution}");
@@ -70,13 +71,13 @@ fn day4(input: &str) {
     let containers = time!("day4#parse", { day4::Containers::from_str(input).unwrap() });
 
     let solution;
-    time!("day3#1", {
+    time!("day4#1", {
         solution = containers.find_required_instructions_to_repair();
     });
     println!("Solution 1: {solution}");
 
     let solution;
-    time!("day2#2", {
+    time!("day4#2", {
         solution = containers.find_required_instructions_to_repair_merged_barcode();
     });
     println!("Solution 2: {solution}");
@@ -86,20 +87,45 @@ fn day5(input: &str) {
     let containers = time!("day5#parse", { day5::Microwave::from_str(input).unwrap() });
 
     let solution;
-    time!("day3#1", {
+    time!("day5#1", {
         solution = containers.find_all_possible_numbers_recursively_summed(None, Some(3));
     });
     println!("Solution 1: {solution}");
 
     let solution;
-    time!("day2#2", {
+    time!("day5#2", {
         solution = containers.find_all_possible_numbers_recursively_summed(Some(4), None);
     });
     println!("Solution 2: {solution}");
 
     let solution;
-    time!("day2#2 optimized", {
+    time!("day5#2 optimized", {
         solution = containers.find_numbers_summed();
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day6(input: &str) {
+    use day6::Coordinate;
+
+    let lights = time!("day6#parse", { day6::LightGrid::from_str(input).unwrap() });
+
+    let solution;
+    time!("day6#1", {
+        solution = lights.find_middle_node();
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day6#2", {
+        solution = lights.untangle_and_find_coordinate(
+            [
+                Coordinate::new(47, 30),
+                Coordinate::new(29, 59),
+                Coordinate::new(56, 35),
+            ],
+            2026,
+        )
     });
     println!("Solution 2: {solution}");
 }
