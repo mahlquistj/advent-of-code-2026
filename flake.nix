@@ -39,6 +39,7 @@
               pkg-config
               lld
               clang
+              z3
             ];
           };
         }

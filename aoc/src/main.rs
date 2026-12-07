@@ -14,6 +14,7 @@ fn main() {
         day!(4, day4, inputs);
         day!(5, day5, inputs);
         day!(6, day6, inputs);
+        day!(7, day7, inputs);
     })
 }
 
@@ -126,6 +127,28 @@ fn day6(input: &str) {
             ],
             2026,
         )
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day7(input: &str) {
+    let instructions = time!("day7#parse", {
+        day7::InstructionMap::from_str(input).unwrap()
+    });
+
+    let solution;
+    time!("day7#1", {
+        solution = instructions.find_position_of_deterministic("SHOVEL");
+    });
+    println!("Solution 1: {solution}");
+
+    // I had to get so much help for this solution that i wouldn't really count it as my own. It
+    // works, and i got the start. But i only understood it after reading lots of reddit comments
+    // and researching the problem via. AI. I had the "right idea", just not enough understanding to
+    // fully execute it by myself.
+    let solution;
+    time!("day7#2", {
+        solution = instructions.find_position_of_z3("X");
     });
     println!("Solution 2: {solution}");
 }
