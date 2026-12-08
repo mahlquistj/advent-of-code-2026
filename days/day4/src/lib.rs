@@ -67,15 +67,13 @@ impl Barcode {
         loop {
             // If we reach instruction-count higher than the length of the barcode, we want to know,
             // as this should not happen!
-            if instructions > colors.len() {
-                panic!(
-                    "Instruction count is over barcode length for barcode {:?}",
-                    colors
-                );
-            }
+            assert!(
+                instructions > colors.len(),
+                "Instruction count is over barcode length for barcode {colors:?}",
+            );
 
             // Always clear cache when we try a higher instruction count
-            cache.retain(|_| false);
+            cache.clear();
 
             let mut current_instruction = 0;
 
