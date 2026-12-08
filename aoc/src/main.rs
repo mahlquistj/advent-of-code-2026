@@ -15,6 +15,7 @@ fn main() {
         day!(5, day5, inputs);
         day!(6, day6, inputs);
         day!(7, day7, inputs);
+        day!(8, day8, inputs);
     })
 }
 
@@ -149,6 +150,22 @@ fn day7(input: &str) {
     let solution;
     time!("day7#2", {
         solution = instructions.find_position_of_z3("X");
+    });
+    println!("Solution 2: {solution}");
+}
+
+fn day8(input: &str) {
+    let wordpass = time!("day8#parse", { day8::WordPass::from_str(input).unwrap() });
+
+    let solution;
+    time!("day8#1", {
+        solution = wordpass.find_password(0);
+    });
+    println!("Solution 1: {solution}");
+
+    let solution;
+    time!("day8#2", {
+        solution = wordpass.find_password(100000000000000);
     });
     println!("Solution 2: {solution}");
 }
