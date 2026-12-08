@@ -116,9 +116,20 @@ impl WordPass {
 
 // Returns (step, length)
 //
+// Used an online solver and GPT to work out how to untangle the equation - Not my work, but i
+// learned a lot :) Not as unnescessary as i thought. It went from 200ms to 2.866µs!
+//
+// See old code below
+fn find_step_of_index(index: usize) -> (usize, usize) {
+    let step = (((1.0 + 8.0 * index as f64).sqrt() - 1.0) / 2.0).ceil() as usize;
+    let length = step * (step + 1) / 2;
+    (step, length)
+}
+
 // I think this is possible to shrink down, so we don't have to loop over each step - Seems
 // unnescessary
-fn find_step_of_index(index: usize) -> (usize, usize) {
+#[allow(unused)]
+fn old_find_step_of_index(index: usize) -> (usize, usize) {
     let mut step = 0;
     let mut length = 0;
     while length < index {
