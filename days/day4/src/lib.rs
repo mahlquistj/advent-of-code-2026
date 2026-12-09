@@ -68,7 +68,7 @@ impl Barcode {
             // If we reach instruction-count higher than the length of the barcode, we want to know,
             // as this should not happen!
             assert!(
-                instructions > colors.len(),
+                instructions <= colors.len(),
                 "Instruction count is over barcode length for barcode {colors:?}",
             );
 
