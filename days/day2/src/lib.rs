@@ -87,25 +87,21 @@ impl Program {
             // Count and remove all elements of the same instruction type
             let current_length = program.len();
             program.retain(|ins| *ins != last_instruction);
-            let new_length = program.len();
 
+            let new_length = program.len();
             let removed = current_length.abs_diff(new_length);
             distance_travelled += 6 * removed;
 
             // Find next best instruction
-            let Some((&next_instruction, _)) = program
+            let Some((index, &next_instruction, _)) = program
                 .iter()
-                .map(|ins| (ins, ins.distance_between(&last_instruction)))
-                .max_by(|(_, a), (_, b)| b.cmp(a))
+                .enumerate()
+                .map(|(idx, ins)| (idx, ins, ins.distance_between(&last_instruction)))
+                .max_by(|(_, _, a), (_, _, b)| b.cmp(a))
             else {
                 continue;
             };
 
-            // remove first instance of the next best instruction
-            let index = program
-                .iter()
-                .position(|ins| *ins == next_instruction)
-                .unwrap();
             program.remove(index);
 
             distance_travelled += last_instruction.distance_between(&next_instruction);
