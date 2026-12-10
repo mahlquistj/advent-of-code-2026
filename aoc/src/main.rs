@@ -174,17 +174,25 @@ fn day8(input: &str) {
 fn day9(input: &str) {
     let board = time!("day9#parse", { day9::MainBoard::from_str(input).unwrap() });
 
+    // Had to clone here, which obviously costs some time, because the solutions modify the boards
+    // internally.
+    //
+    // Time is not present in the actual solution time though
+
+    let mut new_board = board.clone();
     let solution;
     time!("day9#1", {
-        let mut new_board = board.clone();
         new_board.solve_board_deterministic();
         solution = new_board.calculate_board_print_time();
     });
     println!("Solution 1: {solution}");
 
+    let mut new_board = board.clone();
     let solution;
     time!("day9#2", {
-        solution = board.calculate_board_print_time();
+        new_board.solve_board_recursively();
+        solution = new_board.calculate_board_print_time();
     });
+
     println!("Solution 1: {solution}");
 }

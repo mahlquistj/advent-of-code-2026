@@ -2,7 +2,7 @@ use std::{collections::HashMap, str::FromStr};
 
 use derive_more::{Display, Error};
 
-type InsertsCache = HashMap<(usize, usize), Trace>;
+type InsertsCache = HashMap<(usize, usize), Option<Trace>>;
 
 #[derive(Debug, Display, Error)]
 pub enum Error {
@@ -39,7 +39,7 @@ impl Direction {
             Self::Up => Self::Down,
             Self::Down => Self::Up,
             Self::Left => Self::Right,
-            Self::Right => Self::Down,
+            Self::Right => Self::Left,
         }
     }
 }
@@ -134,7 +134,31 @@ impl Trace {
         Some(res)
     }
 
-    pub fn connects(&self, direction: Direction) -> bool {
+    pub fn from_directions(from: &Direction, to: &Direction) -> Option<Self> {
+        let dir = match (from, to) {
+            (Direction::Down, Direction::Down) | (Direction::Up, Direction::Up) => Self::Vertical,
+            (Direction::Right, Direction::Right) | (Direction::Left, Direction::Left) => {
+                Self::Horizontal
+            }
+            (Direction::Up, Direction::Right) | (Direction::Left, Direction::Down) => {
+                Self::CornerDownRight
+            }
+            (Direction::Up, Direction::Left) | (Direction::Right, Direction::Down) => {
+                Self::CornerDownLeft
+            }
+            (Direction::Down, Direction::Right) | (Direction::Left, Direction::Up) => {
+                Self::CornerUpRight
+            }
+            (Direction::Down, Direction::Left) | (Direction::Right, Direction::Up) => {
+                Self::CornerUpLeft
+            }
+            // Opposing directions
+            _ => return None,
+        };
+        Some(dir)
+    }
+
+    pub fn connects_from(&self, direction: Direction) -> bool {
         match direction {
             Direction::Up => matches!(
                 self,
@@ -219,6 +243,12 @@ impl MainBoard {
         self.0.get(row).and_then(|row| row.get(column))
     }
 
+    pub fn replace(&mut self, row: usize, column: usize, with: Trace) {
+        if let Some(trace) = self.0.get_mut(row).and_then(|row| row.get_mut(column)) {
+            *trace = with
+        }
+    }
+
     // Returns (rows, columns)
     pub fn dimensions(&self) -> (usize, usize) {
         let rows = self.0.len();
@@ -243,6 +273,8 @@ impl MainBoard {
                         continue;
                     }
 
+                    // We could use an iterator here, but since allocation is slower and we know
+                    // that there are always exactly 4 directions to check, we just use arrays.
                     let above = Direction::Up
                         .translate(row, column)
                         .and_then(|(r, c)| self.get(r, c));
@@ -258,13 +290,13 @@ impl MainBoard {
 
                     let valid_directions = [
                         // Check above
-                        above.is_some_and(|t| t.connects(Direction::Up)),
+                        above.is_some_and(|t| t.connects_from(Direction::Up)),
                         // Check below
-                        below.is_some_and(|t| t.connects(Direction::Down)),
+                        below.is_some_and(|t| t.connects_from(Direction::Down)),
                         // Check left
-                        left.is_some_and(|t| t.connects(Direction::Left)),
+                        left.is_some_and(|t| t.connects_from(Direction::Left)),
                         // Check right
-                        right.is_some_and(|t| t.connects(Direction::Right)),
+                        right.is_some_and(|t| t.connects_from(Direction::Right)),
                     ];
 
                     let damaged_directions = [
@@ -298,17 +330,22 @@ impl MainBoard {
         }
     }
 
+    // I solved most of this myself, but had to get help on how to optimize it as it ran for AGES.
+    //
+    // I know there is a way faster way, but i couldn't really understand it when i read through it,
+    // so i'm keeping this.
+    //
     pub fn solve_board_recursively(&mut self) {
         // Solve board deterministically first to solve as many traces as possible
         self.solve_board_deterministic();
 
-        // Cound all *currently* solved traces
-        let all_solved_traces = self
+        // The finished loop must pass through every cell that is not an obstruction.
+        let required_traces = self
             .0
             .iter()
             .map(|row| row.iter())
             .flatten()
-            .filter(|t| t.is_solved())
+            .filter(|t| !t.is_obstruction())
             .count();
 
         // Find the first solved trace we can start at
@@ -329,119 +366,139 @@ impl MainBoard {
         let start_at = (start_row, start_column);
 
         let dimensions = self.dimensions();
-        // Allocate space on a stack for all unknown/unsolved parts
-        let mut stack =
-            InsertsCache::with_capacity((dimensions.0 * dimensions.1) - all_solved_traces);
 
+        // Allocate space on a hash-based stack
+        let mut stack = InsertsCache::with_capacity(dimensions.0 * dimensions.1);
+
+        // Add starting position and trace to stack
+        stack.insert(start_at, Some(*start_trace));
+
+        // Since the solved board should form a loop, we can guarantee that any of the
+        // possible_directions from the starting trace should work
         let start_direction = start_trace
             .possible_directions()
             .expect("Invalid starting trace")[0];
 
         println!("Starting at {start_at:?}");
 
-        self.traverse_neighbours(
-            &start_at,
-            start_at,
-            start_trace,
-            start_direction,
-            &all_solved_traces,
-            &mut stack,
-        );
+        let success =
+            self.traverse_neighbours(&start_at, &start_at, start_direction, &required_traces);
 
-        for ((row, column), trace) in stack {
+        if !success {
+            panic!("Failed to solve board");
+        }
+
+        for ((row, column), trace_opt) in stack {
+            let Some(trace) = trace_opt else {
+                continue;
+            };
             self.0[row][column] = trace;
         }
     }
 
     fn traverse_neighbours(
-        &self,
+        &mut self,
         start_at: &(usize, usize),
-        current_pos: (usize, usize),
-        current_trace: &Trace,
+        last_pos: &(usize, usize),
         current_direction: Direction,
-        solved_traces: &usize,
-        stack: &mut InsertsCache,
+        required_traces: &usize,
     ) -> bool {
-        println!("Traversing{current_pos:?}");
+        let Some(current_pos) = current_direction.translate(last_pos.0, last_pos.1) else {
+            // Invalid position, return false
+            return false;
+        };
 
-        let stack_size = stack.len();
+        let Some(&real_trace) = self.get(current_pos.0, current_pos.1) else {
+            // Failed to get trace, return false
+            return false;
+        };
 
-        if *start_at == current_pos && stack_size != 0 {
-            if self.0.len() - stack_size == *solved_traces {
-                return true;
-            }
-
+        if real_trace.is_obstruction() {
             return false;
         }
 
+        if real_trace.is_solved() && !real_trace.connects_from(current_direction) {
+            return false;
+        }
+
+        // Check the "win" condition. Returning to the start only counts when the loop
+        // actually covered every single cell on the board.
+        if current_pos == *start_at {
+            return self
+                .0
+                .iter()
+                .map(|row| row.iter())
+                .flatten()
+                .filter(|t| t.is_solved())
+                .count()
+                == *required_traces;
+        }
+
         // We allocate every run for now - Should probably find a better solution..
-        let directions = if current_trace.is_solved() {
-            current_trace
-                .possible_directions()
-                .expect("No valid directions")
-                .to_vec()
-        } else {
-            Direction::ALL.to_vec()
-        };
+        let directions = real_trace
+            .possible_directions()
+            .map(|s| s.to_vec())
+            .unwrap_or_else(|| Direction::ALL.to_vec());
 
         let mut success = false;
 
         for direction in directions {
-            // Don't go backwards
-            if direction == current_direction.opposite() {
-                println!("Tried to go in the opposite direction ({direction:?}) - continue");
-                continue;
-            }
+            if real_trace.is_damaged() {
+                let Some(trace) = Trace::from_directions(&current_direction, &direction) else {
+                    continue;
+                };
 
-            println!("Trying to go {direction:?}");
-
-            let Some(pos) = direction.translate(current_pos.0, current_pos.1) else {
-                println!("  Position did not exist");
-                continue;
+                // Insert new trace if it's damaged
+                self.replace(current_pos.0, current_pos.1, trace);
             };
 
-            // Never go back to a position we have within the stack
-            if stack.contains_key(&pos) {
-                println!("  Position was already in stack");
-                return false;
-            }
+            // Had to resort to getting help for the 'stranded' check, as the original version ran
+            // for potentially hours
+            let result = !self.stranded(&current_pos)
+                && self.traverse_neighbours(start_at, &current_pos, direction, required_traces);
 
-            let Some(trace) = self.get(pos.0, pos.1) else {
-                println!("  Unable to get trace");
-                continue;
-            };
-
-            println!("  Trace is: {}", trace.char());
-
-            // If the next trace is an obstruction, we don't want to traverse it
-            if trace.is_obstruction() {
-                println!("  Trace was obstruction");
-                continue;
-            }
-
-            // Insert the trace into the stack if not solved yet
-            if !trace.is_solved() {
-                println!("  Added trace to stack");
-                stack.insert(pos, *trace);
-            }
-
-            // Traverse
-            let result =
-                self.traverse_neighbours(start_at, pos, trace, direction, solved_traces, stack);
-
-            // If traversal was not successful, remove the trace from the stack and continue
             if !result {
-                println!("  Not successful");
-                stack.remove(&pos);
                 continue;
             }
 
-            println!("  Successful");
+            success = true;
+            break;
+        }
 
-            success = true
+        if !success {
+            self.replace(current_pos.0, current_pos.1, real_trace);
         }
 
         return success;
+    }
+
+    fn open_sides(&self, pos: &(usize, usize)) -> usize {
+        Direction::ALL
+            .iter()
+            .filter(|&direction| {
+                let Some(translated) = direction.translate(pos.0, pos.1) else {
+                    return false;
+                };
+
+                match self.get(translated.0, translated.1) {
+                    Some(t) if t.is_damaged() => true,
+                    Some(t) => t.connects_from(*direction),
+                    None => false,
+                }
+            })
+            .count()
+    }
+
+    fn stranded(&self, pos: &(usize, usize)) -> bool {
+        Direction::ALL.iter().any(|direction| {
+            let Some(translated) = direction.translate(pos.0, pos.1) else {
+                return false;
+            };
+            match self.get(translated.0, translated.1) {
+                Some(trace) if trace.is_damaged() => self.open_sides(&translated) < 2,
+                _ => false,
+            }
+        })
     }
 
     // Debug

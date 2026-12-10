@@ -157,7 +157,6 @@ impl Forest {
                 }
 
                 // Check clockwise
-
                 let c_column = x2 + dy;
                 let Some(c_row) = y2.checked_sub(dx) else {
                     continue;

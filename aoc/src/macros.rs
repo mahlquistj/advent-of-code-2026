@@ -17,7 +17,7 @@ macro_rules! day {
     ($day:tt, $fn:ident, $inputs:ident) => {{
         println!("# Day {}", $day);
         time!(format!("Day {}", $day), {
-            let Some(__file) = $inputs.get($day - 1) else {
+            let Some(__file) = $inputs.get(&format!("day{}.txt", $day)) else {
                 println!("[ERROR] Failed to get input for day {}", $day);
                 return;
             };
@@ -42,8 +42,18 @@ macro_rules! get_inputs {
         __files
             .iter()
             .map(|path| {
-                std::fs::read_to_string(path).expect("Failed to read entries in input directory")
+                let name = path
+                    .file_name()
+                    .expect("Failed to get filename")
+                    .to_str()
+                    .unwrap()
+                    .to_string();
+                (
+                    name,
+                    std::fs::read_to_string(path)
+                        .expect("Failed to read entries in input directory"),
+                )
             })
-            .collect::<Vec<String>>()
+            .collect::<std::collections::HashMap<String, String>>()
     }};
 }
